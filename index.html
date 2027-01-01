@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>퇴근과 퇴사의 굴레 — 정치·시사·돈·제도·게임 카드뉴스</title>
+  <meta name="description" content="퇴근길엔 정치·시사 쟁점을 짚고, 돈·제도와 퇴근 후 즐길 게임까지 궁금했던 이야기를 카드뉴스로 쉽게 풀어봅니다.">
+  <meta property="og:title" content="퇴근과 퇴사의 굴레">
+  <meta property="og:description" content="퇴근길엔 정치·시사 쟁점을 짚고, 돈·제도와 퇴근 후 즐길 게임까지 궁금했던 이야기를 카드뉴스로 쉽게 풀어봅니다.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b1220">
+  <link rel="stylesheet" href="assets/style.css">
+  <script>
+    (function () {
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
+      } catch (e) {}
+    })();
+  </script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./">
+        <span class="brand-mark" aria-hidden="true">퇴</span>
+        <span class="brand-text">퇴근과 퇴사의 굴레</span>
+      </a>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="다크/라이트 모드 전환">🌙</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <p class="hero-eyebrow">퇴근길 카드뉴스 블로그</p>
+      <h1>퇴근과 퇴사의 굴레</h1>
+      <p class="hero-desc">퇴근길엔 정치·시사 쟁점을 짚고, 돈·제도와 퇴근 후 즐길 게임까지 궁금했던 이야기를 카드뉴스로 쉽게 풀어봅니다.</p>
+    </section>
+
+    <nav class="filters" id="filters" aria-label="카테고리 필터">
+      <button class="filter-chip active" type="button" data-category="전체" aria-pressed="true">전체</button>
+      <button class="filter-chip" type="button" data-category="정치·시사" aria-pressed="false">정치·시사</button>
+      <button class="filter-chip" type="button" data-category="게임" aria-pressed="false">게임</button>
+      <button class="filter-chip" type="button" data-category="돈·제도" aria-pressed="false">돈·제도</button>
+    </nav>
+
+    <section class="post-list" id="postList" aria-live="polite" aria-busy="true"></section>
+    <p class="empty-state" id="emptyState" hidden></p>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p>© 2027 퇴근과 퇴사의 굴레 · 정치·시사, 돈·제도, 게임을 카드뉴스로</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* ---------- 테마 토글 ---------- */
+      var root = document.documentElement;
+      var themeBtn = document.getElementById('themeToggle');
+
+      function currentTheme() {
+        if (root.dataset.theme) return root.dataset.theme;
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+
+      function renderThemeBtn() {
+        var dark = currentTheme() === 'dark';
+        themeBtn.textContent = dark ? '☀️' : '🌙';
+        themeBtn.setAttribute('aria-label', dark ? '라이트 모드로 전환' : '다크 모드로 전환');
+      }
+
+      themeBtn.addEventListener('click', function () {
+        var next = currentTheme() === 'dark' ? 'light' : 'dark';
+        root.dataset.theme = next;
+        try { localStorage.setItem('theme', next); } catch (e) {}
+        renderThemeBtn();
+      });
+      renderThemeBtn();
+
+      /* ---------- 글 목록 로드 ---------- */
+      var CATEGORY_CLASS = {
+        '게임': 'cat-game',
+        '정치·시사': 'cat-politics',
+        '돈·제도': 'cat-money'
+      };
+
+      var postList = document.getElementById('postList');
+      var emptyState = document.getElementById('emptyState');
+      var filters = document.getElementById('filters');
+      var allPosts = [];
+      var currentCategory = '전체';
+
+      function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+
+      function formatDate(d) {
+        return String(d || '').replace(/-/g, '.');
+      }
+
+      function categoryClass(cat) {
+        return CATEGORY_CLASS[cat] || 'cat-default';
+      }
+
+      function cardHtml(post) {
+        var slug = encodeURIComponent(post.slug || '');
+        var href = 'posts/' + slug + '/';
+        var cover = esc(post.cover || (post.images && post.images[0]) || '');
+        var tags = (post.tags || []).map(function (t) {
+          var tag = String(t).charAt(0) === '#' ? t : '#' + t;
+          return '<span>' + esc(tag) + '</span>';
+        }).join('');
+
+        return '' +
+          '<article class="post-card">' +
+            '<a href="' + href + '" aria-label="' + esc(post.title) + ' 글 보기">' +
+              '<div class="post-thumb">' +
+                '<img src="' + cover + '" alt="' + esc(post.title) + ' 표지 카드뉴스" loading="lazy">' +
+              '</div>' +
+              '<div class="post-body">' +
+                '<div class="post-meta">' +
+                  '<span class="category-badge ' + categoryClass(post.category) + '">' + esc(post.category || '일상·생각') + '</span>' +
+                  '<time datetime="' + esc(post.date) + '">' + esc(formatDate(post.date)) + '</time>' +
+                '</div>' +
+                '<h2 class="post-title">' + esc(post.title) + '</h2>' +
+                '<p class="post-summary">' + esc(post.summary) + '</p>' +
+                (tags ? '<div class="post-tags">' + tags + '</div>' : '') +
+              '</div>' +
+            '</a>' +
+          '</article>';
+      }
+
+      function render(category) {
+        currentCategory = category;
+        var list = category === '전체'
+          ? allPosts
+          : allPosts.filter(function (p) { return p.category === category; });
+
+        postList.setAttribute('aria-busy', 'false');
+
+        if (!list.length) {
+          postList.innerHTML = '';
+          emptyState.textContent = '아직 ‘' + category + '’ 카테고리의 글이 없어요. 곧 새 글로 찾아올게요!';
+          emptyState.hidden = false;
+          return;
+        }
+
+        emptyState.hidden = true;
+        postList.innerHTML = list.map(cardHtml).join('');
+      }
+
+      filters.addEventListener('click', function (e) {
+        var btn = e.target.closest('.filter-chip');
+        if (!btn) return;
+        var category = btn.dataset.category;
+        Array.prototype.forEach.call(filters.querySelectorAll('.filter-chip'), function (chip) {
+          var active = chip === btn;
+          chip.classList.toggle('active', active);
+          chip.setAttribute('aria-pressed', active ? 'true' : 'false');
+        });
+        render(category);
+      });
+
+      function showLoadError() {
+        postList.setAttribute('aria-busy', 'false');
+        postList.innerHTML = '';
+        emptyState.textContent = '글 목록을 불러오지 못했어요. 잠시 후 새로고침해 주세요.';
+        emptyState.hidden = false;
+      }
+
+      fetch('posts.json', { cache: 'no-store' })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (data) {
+          allPosts = Array.isArray(data) ? data.slice() : [];
+          allPosts.sort(function (a, b) {
+            return String(b.date || '').localeCompare(String(a.date || ''));
+          });
+          render(currentCategory);
+        })
+        .catch(showLoadError);
+    })();
+  </script>
+</body>
+</html>
